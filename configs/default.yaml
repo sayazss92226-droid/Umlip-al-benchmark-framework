@@ -1,0 +1,57 @@
+experiment_name: "mace_al_vs_random_v01"
+
+data:
+  energy_key: "REF_energy"
+  forces_key: "REF_forces"
+  stress_key: "REF_stress"
+  min_interatomic_distance_ang: 0.8
+  geom_hash_decimals: 4
+
+backend:
+  kind: "mace"                  # Interchangeable via PotentialBackend (mace, chgnet, ...)
+  model_name_or_path: "small"
+  device: "cuda"
+  default_dtype: "float32"
+  extra: {}
+
+sampler:
+  kind: "md_stress"
+  temperatures_k: [300.0, 600.0, 900.0]
+  strains: [-0.04, 0.0, 0.04]
+  steps_per_trajectory: 200
+  stride: 10
+  timestep_fs: 1.0
+  seed: 42
+
+uq:
+  kind: "qbc_committee"         # Committee QbC; extensible to single-model UQ later
+  committee_size: 4
+  aggregation: "max_force_std"
+
+selector:
+  kind: "window_fps"            # Switch to "random" for the controlled Random baseline
+  budget_per_round: 20
+  low_threshold_ev_ang: 0.05    # Skip already well-known frames below this UQ floor
+  high_threshold_ev_ang: 0.80   # Skip unphysical/collapsed frames above this UQ ceiling
+  seed: 42
+
+oracle:
+  kind: "teacher_mlip"          # Switch to "qe" + set qe_command/qe_pseudo_dir for DFT
+  model_name_or_path: "large"
+  device: "cuda"
+  qe_command: null
+  qe_pseudo_dir: null
+  extra: {}
+
+trainer:
+  kind: "mace_finetune"
+  max_epochs: 30
+  learning_rate: 0.001
+  batch_size: 4
+  replay_ratio: 0.25            # Experience Replay fraction to mitigate catastrophic forgetting
+  seed: 42
+
+loop:
+  n_rounds: 5
+  work_dir: "runs/default"
+  seed: 42

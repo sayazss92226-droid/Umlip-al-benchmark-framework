@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "umlip-al-bench"
+version = "0.1.0"
+description = "Protocol-driven uMLIP stress-testing and active learning benchmark framework."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "ase",
+    "pyyaml",
+    "pydantic>=2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+mlip = ["torch", "mace-torch", "scipy", "scikit-learn"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "milestone0_todo: Milestone 0 core functions left for the user to hand-write",
+]
