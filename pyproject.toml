@@ -26,4 +26,5 @@ where = ["src"]
 testpaths = ["tests"]
 markers = [
     "milestone0_todo: Milestone 0 core functions left for the user to hand-write",
+    "milestone1_todo: Milestone 1 core functions left for the user to hand-write",
 ]
