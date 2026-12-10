@@ -28,4 +28,5 @@ markers = [
     "milestone0_todo: Milestone 0 core functions left for the user to hand-write",
     "milestone1_todo: Milestone 1 core functions left for the user to hand-write",
     "milestone2_todo: Milestone 2 core functions left for the user to hand-write",
+    "milestone3_todo: Milestone 3 core functions left for the user to hand-write",
 ]
