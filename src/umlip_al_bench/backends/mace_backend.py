@@ -109,14 +109,7 @@ class MACEBackend:
 
     @staticmethod
     def _strip_to_geometry(atoms: Atoms) -> Atoms:
-        """Create a minimal geometry-only copy (numbers, positions, cell, pbc).
-
-        Why:
-        1. Prevents mutating the caller's `Atoms` object or attaching `calc` state.
-        2. Avoids a `mace-torch 0.3.17` bug in `check_state` where NumPy arrays in
-           `atoms.info` (such as `adsorbate_info` or `REF_stress`) trigger a
-           `ValueError: The truth value of an array with more than one element is ambiguous`.
-        """
+        """Create a minimal geometry-only copy (numbers, positions, cell, pbc)."""
         return Atoms(
             numbers=atoms.numbers.copy(),
             positions=atoms.positions.copy(),
@@ -129,25 +122,7 @@ class MACEBackend:
         return self._calc
 
     def predict(self, atoms: Atoms) -> PredictionResult:
-        """Evaluate energy, forces, and physical 3D bulk stress for one structure.
-
-        Requirements:
-        1. Strip `atoms` via `clean = self._strip_to_geometry(atoms)` so caller's
-           object is never mutated and `atoms.info` arrays cannot crash MACE.
-        2. Determine whether 3D bulk stress is physically well-defined:
-           `use_stress = bool(np.all(clean.pbc)) and abs(float(np.linalg.det(np.asarray(clean.cell.array, dtype=np.float64)))) > 1e-8`.
-           For 2D slabs (`pbc=(T, T, F)`) and 0D clusters, `stress` MUST be `None`.
-        3. Call `self._calc.calculate(clean, properties=..., system_changes=all_changes)`
-           with `["energy", "forces", "stress"]` when `use_stress` else `["energy", "forces"]`.
-        4. Extract `energy = float(self._calc.results["energy"])` and a `float64` copy
-           of `forces` `(N, 3)`.
-        5. When `use_stress` is True and `"stress"` is present and not `None`, convert
-           `(3, 3)` via `full_3x3_to_voigt_6_stress` if needed and return a `float64`
-           copy of shape `(6,)`; otherwise set `stress = None`.
-        6. Optionally extract `per_atom_energies` if `"energies"` is in
-           `self._calc.results` and not `None`, as a `float64` copy; else `None`.
-        7. Return `PredictionResult(...)`.
-        """
+        """Evaluate energy, forces, and physical 3D bulk stress for one structure."""
 
         clean = self._strip_to_geometry(atoms)
         use_stress = bool(np.all(clean.pbc)) and abs(

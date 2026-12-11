@@ -84,26 +84,7 @@ def farthest_point_sampling(
     initial_index: int = 0,
     existing_embeddings: np.ndarray | None = None,
 ) -> list[int]:
-    """Greedy Max-Min Farthest Point Sampling in normalized descriptor space.
-
-    Requirements:
-    1. Validate `embeddings.ndim == 2` and `n_select >= 0` (raise `ValueError` otherwise).
-       If `len(embeddings) == 0` or `n_select == 0`, return `[]`.
-    2. Set `target = min(int(n_select), len(embeddings))` and `emb = np.asarray(embeddings, dtype=np.float64)`.
-    3. Initialize the running minimum distance vector `min_dist` of shape `(K,)`:
-       - If `existing_embeddings is not None and len(existing_embeddings) > 0`:
-         validate `existing_embeddings.ndim == 2` and matching feature dim `D`,
-         compute the distance from every candidate in `emb` to its nearest neighbor
-         in `existing_embeddings`, and choose `first = int(np.argmax(min_dist))`.
-       - Otherwise: validate `0 <= initial_index < len(emb)`, set `first = int(initial_index)`,
-         and initialize `min_dist = np.full(len(emb), np.inf, dtype=np.float64)`.
-    4. Iteratively grow `selected = [first]` until `len(selected) == target`:
-       - Update `min_dist = np.minimum(min_dist, np.linalg.norm(emb - emb[selected[-1]], axis=1))`.
-       - Mask every index already in `selected` to `-np.inf` in `min_dist` so no index
-         can ever be chosen twice (even when duplicate embeddings exist!).
-       - Pick `next_idx = int(np.argmax(min_dist))` and append it to `selected`.
-    5. Return `selected`.
-    """
+    """Greedy Max-Min Farthest Point Sampling in normalized descriptor space."""
     if embeddings.ndim != 2 or n_select < 0:
         raise ValueError("param n_select must be >= 0 and embedding dim must be 2")
     if len(embeddings) == 0 or n_select == 0:
@@ -209,31 +190,7 @@ class WindowFPSSelector:
         existing_pool: Sequence[Atoms] | None = None,
         descriptors: np.ndarray | None = None,
     ) -> SelectionResult:
-        """Filter candidates by [low, high] UQ window, then diversify via FPS.
-
-        Requirements:
-        1. Validate `len(frames) == len(uq_scores)` and `budget >= 0`.
-           If `len(frames) == 0` or `budget == 0`, return an empty `SelectionResult(selected_indices=[], strategy=self.name)`.
-        2. Partition all candidate indices `0..len(frames)-1` using `val = self._get_scalar_uq(uq_scores[i])`:
-           - `val < self._low`  -> `rejected_too_low`
-           - `val > self._high` -> `rejected_too_high`
-           - `self._low <= val <= self._high` -> `eligible`
-        3. If `not eligible`: return `SelectionResult` with `selected_indices=[]` and the two
-           rejection lists populated.
-        4. If `len(eligible) <= budget`: sort `eligible` descending by scalar UQ score and
-           return `SelectionResult` directly (no need for FPS truncation).
-        5. Otherwise (`len(eligible) > budget`):
-           - Compute `all_emb = self._prepare_embeddings(frames, descriptors)` and slice
-             `elig_emb = all_emb[eligible]`.
-           - Find the highest-UQ local index inside `eligible`:
-             `init_local = int(np.argmax([self._get_scalar_uq(uq_scores[i]) for i in eligible]))`.
-           - If `existing_pool` is non-empty and `descriptors is None`, compute
-             `existing_emb = _fallback_geometry_embeddings(existing_pool)`; else `existing_emb = None`.
-           - Run `local_picks = farthest_point_sampling(elig_emb, budget, initial_index=init_local, existing_embeddings=existing_emb)`.
-           - Map local indices back to original candidate indices:
-             `selected_indices = [eligible[j] for j in local_picks]`.
-           - Return `SelectionResult(selected_indices=selected_indices, rejected_too_low=rejected_too_low, rejected_too_high=rejected_too_high, strategy=self.name, metadata={"n_eligible": len(eligible), "low": self._low, "high": self._high})`.
-        """
+        """Filter candidates by [low, high] UQ window, then diversify via FPS."""
         eligible: list[int]=[]
         rejected_too_low: list[int]=[]
         rejected_too_high: list[int]=[]

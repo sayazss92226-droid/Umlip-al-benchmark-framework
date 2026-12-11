@@ -36,20 +36,7 @@ def _format_strain_tag(strain: float) -> str:
 
 
 def apply_strain(atoms: Atoms, strain: float) -> Atoms:
-    """Apply an affine isotropic strain along periodic axes only.
-
-    Requirements:
-    1. Validate `strain > -0.5` (raise `ValueError` otherwise to prevent cell inversion).
-    2. Copy `atoms` (`out = atoms.copy()`) so the caller's seed is never mutated.
-    3. If `not np.any(out.pbc)` (0D cluster/molecule), return `out` unchanged.
-    4. Copy the 3x3 cell matrix: `new_cell = np.array(out.cell.array, dtype=np.float64, copy=True)`.
-    5. Scale ONLY periodic lattice vectors: for `k in range(3)`, if `bool(out.pbc[k])`,
-       multiply `new_cell[k] *= (1.0 + float(strain))`. For 2D slabs (`pbc=(True, True, False)`),
-       this preserves the vacuum length and atomic z-coordinates!
-    6. Call `out.set_cell(new_cell, scale_atoms=True)` so fractional atomic positions deform
-       affinely with the periodic vectors even in hexagonal or triclinic cells.
-    7. Return `out`.
-    """
+    """Apply an affine isotropic strain along periodic axes only."""
     if strain<=-0.5:
         raise ValueError("strain value is illegal")
     out = atoms.copy()
@@ -77,30 +64,7 @@ def run_md_trajectory(
     min_distance_ang: float | None = 0.8,
     rng: np.random.Generator | None = None,
 ) -> list[tuple[int, Atoms]]:
-    """Run an NVT Langevin trajectory and collect sanitized, unlabeled snapshots.
-
-    Requirements:
-    1. Build a clean geometry-only working copy:
-       `work = Atoms(numbers=atoms.numbers.copy(), positions=atoms.positions.copy(), cell=atoms.cell.array.copy(), pbc=atoms.pbc.copy())`
-       (never mutate `atoms`; also immunizes `mace-torch 0.3.17` against `atoms.info` array bugs).
-    2. Pre-check initial geometry: if `min_distance_ang is not None` and
-       `compute_min_interatomic_distance(work) < min_distance_ang`, return `[]` immediately.
-    3. Attach `work.calc = calculator`.
-    4. Initialize velocities using `rng = rng if rng is not None else np.random.default_rng()`:
-       - `MaxwellBoltzmannDistribution(work, temperature_K=temperature_k, rng=rng)`
-       - `Stationary(work, preserve_temperature=True)`
-       - If `not np.any(work.pbc)` (0D cluster): `ZeroRotation(work, preserve_temperature=True)`.
-    5. Create the thermostat:
-       `dyn = Langevin(work, timestep=timestep_fs * units.fs, temperature_K=temperature_k, friction=friction_per_fs / units.fs, rng=rng, fixcm=True)`.
-    6. Advance in chunks of `stride` steps (`n_chunks = steps // stride`, `for chunk_idx in range(1, n_chunks + 1):`):
-       - Call `dyn.run(stride)` and compute `step = chunk_idx * stride`.
-       - If `not np.all(np.isfinite(work.positions))`: `break` immediately.
-       - If `min_distance_ang is not None` and `compute_min_interatomic_distance(work) < min_distance_ang`:
-         `break` immediately (do NOT append the collapsed/exploded frame!).
-       - Take a clean unlabeled snapshot via `snap = sanitize_atoms_for_storage(work)`
-         (strips `calc`, `energy`, `forces`) and append `(step, snap)`.
-    7. Return `snapshots`.
-    """
+    """Run an NVT Langevin trajectory and collect sanitized, unlabeled snapshots."""
     snapshots: list[tuple[int, Atoms]] = []
     work = Atoms(numbers=atoms.numbers.copy(), positions=atoms.positions.copy(), cell=atoms.cell.array.copy(),
                  pbc=atoms.pbc.copy())

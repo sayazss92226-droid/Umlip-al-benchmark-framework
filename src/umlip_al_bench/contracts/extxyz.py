@@ -264,30 +264,8 @@ def read_extxyz(
 
     return frames
 
-
-# ---------------------------------------------------------------------------
-# Milestone 0 Core Functions (# TODO: Hand-written by user + Code Review)
-# ---------------------------------------------------------------------------
-
-
 def compute_min_interatomic_distance(atoms: Atoms) -> float:
-    """Return the minimum pairwise interatomic distance (in Angstrom) under PBC.
-
-    Requirements:
-    1. If `len(atoms) < 2`, return `float("inf")`.
-    2. Must respect arbitrary `atoms.pbc` combinations:
-       - 3D bulk (`(True, True, True)`)
-       - 2D slab (`(True, True, False)` — NO minimum-image wrapping along z!)
-       - 0D cluster/molecule (`(False, False, False)`)
-    3. Must handle general sheared / triclinic simulation cells accurately
-       (not just orthorhombic `box_lengths` wrapping!).
-
-    Hint:
-    - `ase.geometry.get_distances(atoms.positions, cell=atoms.cell, pbc=atoms.pbc)`
-      computes the exact `(N, N)` distance matrix respecting general cells and
-      mixed PBCs (`_, dist_matrix = get_distances(...)`).
-    - Be sure to ignore the self-distance diagonal (`i == j`) before taking `min()`.
-    """
+    """Return the minimum pairwise interatomic distance (in Angstrom) under PBC."""
     if len(atoms) >= 2:
         dist_matrix = atoms.get_all_distances(mic=True)
         np.fill_diagonal(dist_matrix, np.inf)
@@ -299,28 +277,7 @@ def compute_min_interatomic_distance(atoms: Atoms) -> float:
 
 
 def compute_geometry_hash(atoms: Atoms, decimals: int = 4) -> str:
-    """Compute a deterministic SHA-256 hex digest of an atomic structure.
-
-    Used to detect duplicate or leaked geometries across train / val / test splits,
-    even if a frame was wrapped across periodic boundaries or written/read via .extxyz.
-
-    Requirements:
-    1. Canonicalize coordinates per axis:
-       - If ANY axis is periodic (`any(atoms.pbc)`), compute fractional coordinates
-         via `atoms.get_scaled_positions(wrap=False)` (or `np.linalg.solve(cell.T, pos.T).T`).
-       - For periodic axes (`atoms.pbc[k] == True`): wrap fractional coordinates into
-         `[0, 1)` with `np.mod(frac[:, k], 1.0)`, round to `decimals` (or `decimals + 1`),
-         map values `>= 1.0 - 0.5 * 10**(-decimals)` (or `== 1.0` after rounding) back to `0.0`,
-         and normalize `-0.0 -> 0.0` (e.g., `arr[arr == 0.0] = 0.0`) so `0.99999` and
-         `-0.00001` produce identical hashes!
-       - For non-periodic axes (`atoms.pbc[k] == False`): keep Cartesian coordinates
-         rounded to `decimals` with `-0.0 -> 0.0`.
-    2. Include `atoms.get_atomic_numbers()`, `atoms.pbc`, rounded `atoms.cell.array`,
-       and the canonicalized coordinates in a canonical byte payload hashed with
-       `hashlib.sha256(...).hexdigest()`.
-    3. Do NOT depend on `atoms.info` or `atoms.arrays["REF_forces"]` so identical
-       geometries with different `frame_id`s produce the exact same `geom_hash`.
-    """
+    """Compute a deterministic SHA-256 hex digest of an atomic structure."""
     coords = np.array(atoms.get_positions(), dtype=np.float64, copy=True)
     if np.any(atoms.pbc):
         frac= atoms.get_scaled_positions(wrap=False)
@@ -368,21 +325,7 @@ def check_split_leakage(
     *,
     decimals: int = 4,
 ) -> list[str]:
-    """Detect data leakage across dataset splits (e.g., train / val / test).
-
-    Must check EVERY unordered pair of split names `(split_a, split_b)` across 3 levels:
-    1. `frame_id` overlap: exact same `atoms.info.get("frame_id")` in both splits.
-    2. `geom_hash` overlap: exact same geometry hash (prefer existing
-       `atoms.info["geom_hash"]` if present, otherwise call
-       `compute_geometry_hash(atoms, decimals=decimals)`).
-    3. `split_group` overlap: shared `atoms.info.get("split_group")` (prevents frames
-       from the same MD trajectory or strained prototype from spanning train and test).
-
-    Returns:
-        A list of human-readable violation strings (empty list `[]` if zero leakage).
-        Each string should mention the split pair and leakage level (`frame_id`,
-        `geom_hash`, or `split_group`) plus at least one offending identifier.
-    """
+    """Detect data leakage across dataset splits (e.g., train / val / test)."""
     error_list: list[str] = []
     frame_ids: dict[str, set[str]] = {}
     geom_hashes: dict[str, set[str]] = {}

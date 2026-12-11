@@ -148,21 +148,7 @@ class QEOracle:
         )
 
     def build_scf_spec(self, atoms: Atoms) -> tuple[dict[str, Any], tuple[int, int, int]]:
-        """Construct Quantum ESPRESSO `input_data` namelists and PBC-aware k-point grid.
-
-        Requirements:
-        1. Return `(input_data, resolved_kpts)`.
-        2. `input_data` must contain the 3 QE namelist dictionaries:
-           - `"control"`:
-             `{"calculation": "scf", "tprnfor": True, "tstress": bool(np.all(atoms.pbc))}`
-           - `"system"`:
-             `{"ecutwfc": self._ecutwfc_ry, "ecutrho": self._ecutrho_ry, "occupations": "smearing", "smearing": "mv", "degauss": self._smearing_ry}`
-           - `"electrons"`:
-             `{"conv_thr": self._conv_thr, "mixing_beta": 0.7}`
-        3. `resolved_kpts`: a 3-tuple of ints `(kx, ky, kz)` where axis `axis` uses
-           `self._kpts[axis]` if `bool(atoms.pbc[axis])` is True, otherwise `1`
-           (no reciprocal-space k-point dispersion along non-periodic / vacuum axes!).
-        """
+        """Construct Quantum ESPRESSO `input_data` namelists and PBC-aware k-point grid."""
         input_data: dict[str, Any]= {
             "control":{"calculation": "scf", "tprnfor": True, "tstress": bool(np.all(atoms.pbc))},
             "system":{"ecutwfc": self._ecutwfc_ry, "ecutrho": self._ecutrho_ry, "occupations": "smearing", "smearing": "mv", "degauss": self._smearing_ry},

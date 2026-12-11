@@ -25,36 +25,7 @@ def compute_error_metrics(
     forces_key: str = REF_FORCES_KEY,
     stress_key: str = REF_STRESS_KEY,
 ) -> dict[str, float | None]:
-    """Compute energy (meV/atom), force (meV/Ang), and 3D stress (GPa) error metrics.
-
-    Requirements:
-    1. Validate `len(frames) > 0` and `len(frames) == len(predictions)`
-       (raise `ValueError` otherwise).
-    2. For each `(frame, pred)` pair:
-       - `n_atoms = len(frame)`
-       - Per-atom energy error in meV/atom:
-         `(float(pred.energy) / n_atoms - float(frame.info[energy_key]) / n_atoms) * 1000.0`
-       - Force component errors in meV/Ang:
-         validate `f_ref = np.asarray(frame.arrays[forces_key], dtype=np.float64)` and
-         `f_pred = np.asarray(pred.forces, dtype=np.float64)` both have shape `(n_atoms, 3)`,
-         then collect `(f_pred - f_ref).reshape(-1) * 1000.0`.
-       - Optional 3D stress error in GPa:
-         ONLY when `stress_key in frame.info and frame.info[stress_key] is not None and pred.stress is not None`:
-         validate both `s_ref` and `s_pred` have shape `(6,)` (Voigt-6 in eV/Ang^3),
-         and collect `np.abs(s_pred - s_ref) / units.GPa`.
-         (Remember: `units.GPa` in ASE is ~0.0062415 eV/Ang^3, so dividing by `units.GPa`
-         converts eV/Ang^3 -> GPa!).
-    3. Concatenate force errors (and stress errors if present) across all frames and return:
-       ```python
-       {
-           "energy_mae_mev_atom": float(np.mean(np.abs(e_err))),
-           "energy_rmse_mev_atom": float(np.sqrt(np.mean(e_err ** 2))),
-           "force_mae_mev_ang": float(np.mean(np.abs(f_err))),
-           "force_rmse_mev_ang": float(np.sqrt(np.mean(f_err ** 2))),
-           "stress_mae_gpa": float(np.mean(s_abs_err)) if stress_errs else None,
-       }
-       ```
-    """
+    """Compute energy (meV/atom), force (meV/Ang), and 3D stress (GPa) error metrics."""
     e_err: list[float] =[]
     s_err_: list =[]
     f_err_: list =[]
@@ -105,25 +76,7 @@ def compute_uq_spearman_rho(
     forces_key: str = REF_FORCES_KEY,
     aggregation: str = "max_force_std",
 ) -> float | None:
-    """Compute Spearman rank correlation between predicted UQ and true force error.
-
-    Requirements:
-    1. Validate `len(frames) == len(predictions) == len(uq_scores)` and
-       `aggregation in {"max_force_std", "mean_force_std"}` (raise `ValueError` otherwise).
-    2. If `len(frames) < 2`: return `None`.
-    3. For each `(frame, pred, uq)`:
-       - Extract `f_ref` `(N, 3)` and `f_pred` `(N, 3)` (`float64`).
-       - Compute SO(3)-invariant per-atom Euclidean force error:
-         `atom_err = np.linalg.norm(f_pred - f_ref, axis=1)` -> shape `(N,)`.
-       - If `aggregation == "max_force_std"`:
-         pair `u_val = float(uq.force_std_max)` with `e_val = float(np.max(atom_err))`.
-       - Else (`"mean_force_std"`):
-         pair `u_val = float(uq.force_std_mean)` with `e_val = float(np.mean(atom_err))`.
-    4. Convert to `u_arr`, `e_arr`. If `np.std(u_arr) <= 1e-15` or `np.std(e_arr) <= 1e-15`
-       (constant vector -> Spearman rank correlation undefined): return `None`.
-    5. Compute `rho = float(spearmanr(u_arr, e_arr).statistic)`.
-       Return `rho` if `np.isfinite(rho)` else `None`.
-    """
+    """Compute Spearman rank correlation between predicted UQ and true force error."""
     u_list:list [float] = []
     e_list:list [float] = []
     if len(frames) != len(predictions) or len(frames) != len(uq_scores) or len(predictions) != len(uq_scores) or aggregation not in {"max_force_std", "mean_force_std"}:

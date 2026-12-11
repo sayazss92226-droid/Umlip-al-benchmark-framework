@@ -70,26 +70,7 @@ class TeacherMLIPOracle:
         return self._name
 
     def label(self, frames: Sequence[Atoms]) -> list[Atoms]:
-        """Label candidate frames using the Teacher backend and enforce the .extxyz contract.
-
-        Requirements:
-        1. Return `[]` immediately if `len(frames) == 0`.
-        2. Pre-flight physical sanity check BEFORE calling `self._backend.predict_batch`:
-           if `self._min_distance_ang is not None`, check every frame with
-           `compute_min_interatomic_distance(frame)` and raise `DataContractError` if
-           any distance is `< self._min_distance_ang` (never waste oracle compute on
-           collapsed/unphysical geometries).
-        3. Call `preds = self._backend.predict_batch(frames)`.
-        4. For each `(frame, pred)` pair:
-           - Copy `frame` so caller's objects are NEVER mutated.
-           - Set `copy.info[REF_ENERGY_KEY] = pred.energy` and
-             `copy.arrays[REF_FORCES_KEY] = pred.forces`.
-           - If `pred.stress is not None`: set `copy.info[REF_STRESS_KEY] = pred.stress`;
-             otherwise `copy.info.pop(REF_STRESS_KEY, None)` (so stale stress never lingers).
-           - Sanitize via `sanitize_atoms_for_storage(copy, oracle_name=self.name, attach_geom_hash=True, hash_decimals=self._hash_decimals)`.
-           - Validate via `validate_frame(clean, require_labels=True, require_provenance=False, min_distance_ang=self._min_distance_ang)`.
-        5. Return the list of sanitized `Atoms`.
-        """
+        """Label candidate frames using the Teacher backend and enforce the .extxyz contract."""
 
         labeled: list[Atoms] = []
         if len(frames) == 0:
