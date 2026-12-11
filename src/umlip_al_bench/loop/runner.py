@@ -412,7 +412,7 @@ class ActiveLearningLoop:
         if violations:
             raise DataLeakageError("; ".join(violations))
 
-        root = Path(work_dir)
+        root = Path(work_dir).resolve()
         splits_dir = root / "splits"
         splits_dir.mkdir(parents=True, exist_ok=True)
         init_train_path = self._write_round_extxyz(

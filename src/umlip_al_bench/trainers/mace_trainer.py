@@ -295,8 +295,13 @@ class MACEFinetuneTrainer:
         )
 
         mace_exe = _resolve_mace_run_train(self._mace_bin)
-        foundation = str(init_checkpoint) if init_checkpoint is not None else self._foundation_model
-        out_root = Path(output_dir)
+        foundation = (
+            str(Path(init_checkpoint).resolve())
+            if init_checkpoint is not None
+            else self._foundation_model
+        )
+        out_root = Path(output_dir).resolve()
+        resolved_val_path = Path(val_path).resolve()
         out_root.mkdir(parents=True, exist_ok=True)
 
         checkpoints: list[Path] = []
@@ -336,7 +341,7 @@ class MACEFinetuneTrainer:
                 mace_bin=mace_exe,
                 run_name=run_name,
                 train_file=mixed_train_path,
-                valid_file=Path(val_path),
+                valid_file=resolved_val_path,
                 work_dir=member_dir,
                 foundation_model=foundation,
                 max_epochs=self._max_epochs,

@@ -265,7 +265,7 @@ def run_al_vs_random_benchmark(
     """Run controlled WindowFPS vs. Random loops from an identical Round 0 starting point."""
     validate_benchmark_splits(splits, decimals=geom_hash_decimals)
 
-    root = Path(work_dir)
+    root = Path(work_dir).resolve()
     root.mkdir(parents=True, exist_ok=True)
 
     # Establish shared Round 0 checkpoints ONCE before branching so both tracks share Round 0
