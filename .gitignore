@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Experiment & generated artifacts
+runs/
+outputs/
+data/generated/
+experiment_logs/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store

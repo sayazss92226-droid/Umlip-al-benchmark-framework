@@ -1,0 +1,60 @@
+experiment_name: "mace_si_covalent_quantile_fps_mean_al_vs_random"
+
+data:
+  energy_key: "REF_energy"
+  forces_key: "REF_forces"
+  stress_key: "REF_stress"
+  min_interatomic_distance_ang: 0.8
+  geom_hash_decimals: 4
+
+backend:
+  kind: "mace"
+  model_name_or_path: "small"
+  device: "cuda"
+  default_dtype: "float32"
+  extra:
+    system: "si"
+
+sampler:
+  kind: "md_stress"
+  temperatures_k: [300.0, 600.0, 1200.0, 2200.0]
+  strains: [-0.07, 0.0, 0.07]
+  steps_per_trajectory: 50
+  stride: 10
+  timestep_fs: 1.0
+  seed: 42
+
+uq:
+  kind: "qbc_committee"
+  committee_size: 4
+  aggregation: "mean_force_std"
+
+selector:
+  kind: "quantile_fps"
+  budget_per_round: 10
+  low_threshold_ev_ang: 0.002
+  high_threshold_ev_ang: 1.50
+  top_uq_fraction: 0.25
+  seed: 42
+
+oracle:
+  kind: "teacher_mlip"
+  model_name_or_path: "large"
+  device: "cuda"
+  qe_command: null
+  qe_pseudo_dir: null
+  extra:
+    default_dtype: "float64"
+
+trainer:
+  kind: "mace_finetune"
+  max_epochs: 30
+  learning_rate: 0.0007
+  batch_size: 4
+  replay_ratio: 0.72
+  seed: 42
+
+loop:
+  n_rounds: 4
+  work_dir: "runs/benchmark_si_covalent_quantile_fps_mean"
+  seed: 42

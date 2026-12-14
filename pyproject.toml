@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "umlip-al-bench"
+version = "0.1.0"
+description = "Protocol-driven uMLIP stress-testing and active learning benchmark framework."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "ase",
+    "pyyaml",
+    "pydantic>=2.0",
+    "scipy",
+    "matplotlib",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+mlip = ["torch", "mace-torch", "scikit-learn"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "gpu: integration tests requiring local MACE/PyTorch pretrained models (optionally CUDA GPU)",
+]
